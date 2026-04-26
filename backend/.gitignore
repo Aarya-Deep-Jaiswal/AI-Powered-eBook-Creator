@@ -1,0 +1,24 @@
+# dependencies
+node_modules/
+
+# env files (IMPORTANT)
+.env
+.env.*
+
+# logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# build (if any)
+dist/
+build/
+
+# misc
+coverage/
