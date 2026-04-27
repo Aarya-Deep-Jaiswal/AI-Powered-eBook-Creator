@@ -55,7 +55,7 @@ const ConfirmationModal = ({ isOpen, onClose, onConfirm, title, message }) => {
 }
 
 const DashboardPage = () => {
-  const [books, setBooks] = useState(true);
+  const [books, setBooks] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [bookToDelete, setBookToDelete] = useState(null);

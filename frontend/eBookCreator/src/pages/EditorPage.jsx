@@ -20,7 +20,7 @@ import Button from "../components/ui/Button"
 import Modal from "../components/ui/Modal";
 import SelectField from "../components/ui/SelectField";
 import axiosInstance from "../utils/axiosInstance";
-import ChapterSidebar from "../components/editor/ChapterSIdebar";
+import ChapterSidebar from "../components/editor/ChapterSidebar";
 import ChapterEditorTab from "../components/editor/ChapterEditorTab";
 import BookDetailsTab from "../components/editor/BookDetailsTab";
 import axios from "axios";

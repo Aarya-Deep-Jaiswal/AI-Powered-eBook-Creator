@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { useAuth } from "../../context/AuthContext";
 import ProfileDropdown from "./ProfileDropdown";
 import { Menu, X, BookOpen, LogOut } from "lucide-react";
-
+import { Link } from 'react-router-dom';
 
 
 const Navbar = () => {
@@ -32,14 +32,14 @@ const Navbar = () => {
       <div className='max-w-7xl mx-auto px-6 lg:px-8'>
         <div className='flex items-center justify-between h-16'>
           {/* Logo */}
-          <a href="/" className='flex items-center space-x-2.5 group'>
+          <Link to="/" className='flex items-center space-x-2.5 group'>
             <div className="w-9 h-9 bg-gradient-to-br from-violet-400 to-purple-500 rounded-xl flex items-center justify-center shadow-lg shadow-violet-500/20 group-hover:shadow-violet-500/40 transition-all duration-300 group-hover:scale-105">
               <BookOpen className='w-5 h-5 text-white' />
             </div>
             <span className='text-xl font-semibold text-gray-900 tracking-tight'>
               AI eBook Creator
             </span>
-          </a>
+          </Link>
 
           {/* Desktop Navigation */}
           <nav className='hidden lg:flex items-center space-x-1'>
