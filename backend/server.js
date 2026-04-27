@@ -14,7 +14,7 @@ const app=express();
 //middlewares to handle CORS
 app.use(
     cors({
-        origin:"*",
+        origin:process.env.CLIENT_URL || "*",
         methods:["GET","POST","PUT","DELETE"],
         allowedHeaders:["Content-Type","Authorization"],
     })
@@ -27,13 +27,21 @@ connectDB();
 app.use(express.json());
 
 //static folder for uploads
-app.use("/backend/uploads",express.static(path.join(__dirname,"uploads")));
+app.use("/uploads",express.static(path.join(__dirname,"uploads")));
+
+app.get("/", (req, res) => {
+  res.send("API is running...");
+});
 
 //Routes here
 app.use("/api/auth",authRoutes);
 app.use("/api/books",bookRoutes);
 app.use("/api/ai",aiRoutes);
 app.use("/api/export",exportRoutes);
+
+app.use((err, req, res, next) => {
+  res.status(500).json({ message: err.message });
+});
 
 //start server
 const PORT=process.env.PORT || 5000;
