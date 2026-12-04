@@ -1,32 +1,52 @@
-const jwt=require("jsonwebtoken");
-const User=require("../models/User");
 
-const protect=async(req,res,next)=>{
-    let token;
+const jwt = require("jsonwebtoken");
+const User = require("../models/User");
 
-    if(
-        req.headers.authorization &&
-        req.headers.authorization.startsWith('Bearer')
-    ){
-        try{
-            //Get token from header
-            token=req.headers.authorization.split(' ')[1];
+const protect = async (req, res, next) => {
+    try {
+        let token;
 
-            //verify token
-            const decoded=jwt.verify(token,process.env.JWT_SECRET);
+        // Check Authorization header
+        if (
+            req.headers.authorization &&
+            req.headers.authorization.startsWith("Bearer ")
+        ) {
+            token = req.headers.authorization.split(" ")[1];
 
-            //Get user from token
-            req.user=await User.findById(decoded.id).select('-password');
-            next();
+            // Verify JWT
+            const decoded = jwt.verify(
+                token,
+                process.env.JWT_SECRET
+            );
+
+            // Fetch user from database
+            const user = await User.findById(decoded.id).select("-password");
+
+            // Check if user exists
+            if (!user) {
+                return res.status(401).json({
+                    message: "User not found"
+                });
+            }
+
+            // Attach user to request
+            req.user = user;
+
+            return next();
+
         }
-        catch(error){
-            return res.status(401).json({message:'Not authorized,token failed'})
-        }
-    }
 
-    if(!token){
-        return res.status(401).json({message:'Not authorized, no token'})
+        return res.status(401).json({
+            message: "Not authorized, no token"
+        });
+
+    } catch (error) {
+        console.error("Auth Middleware Error:", error.message);
+
+        return res.status(401).json({
+            message: "Not authorized, token failed"
+        });
     }
 };
 
-module.exports={protect};
+module.exports = { protect };
