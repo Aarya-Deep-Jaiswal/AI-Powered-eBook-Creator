@@ -62,10 +62,6 @@
 ### eBook Editor
 <img src="docs/screenshots/editor.png" alt="eBook Editor" width="90%" />
 
-### Create eBook Modal &nbsp;|&nbsp; View eBook
-<img src="docs/screenshots/create-modal.png" alt="Create eBook Modal" width="45%" />
-<img src="docs/screenshots/view-book.png" alt="View eBook" width="45%" />
-
 </div>
 
 ---
@@ -116,6 +112,8 @@ AI-Powered-eBook-Creator/
 │   ├── models/            # User & Book schemas
 │   ├── routes/            # auth, books, ai, export routes
 │   └── server.js
+├── docs/
+│   └── screenshots/       # README images
 └── frontend/eBookCreator/
     ├── public/
     └── src/
