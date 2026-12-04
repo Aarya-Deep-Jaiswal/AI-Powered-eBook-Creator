@@ -1,50 +1,78 @@
+
 const { GoogleGenAI } = require("@google/genai");
-// const { captureOwnerStack } = require("react");
 
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+// Create Gemini client only when needed
+const getAIClient = () => {
+    if (!process.env.GEMINI_API_KEY) {
+        throw new Error("GEMINI_API_KEY is missing in environment variables");
+    }
 
-//@desc Generate a book outline
-//@route POST /api/ai/generate-outline
-//@access Private
+    return new GoogleGenAI({
+        apiKey: process.env.GEMINI_API_KEY
+    });
+};
+
+
+// @desc Generate a book outline
+// @route POST /api/ai/generate-outline
+// @access Private
 const generateOutline = async (req, res) => {
     try {
-        const { topic, style, numChapters, description } = req.body;
+        const {
+            topic,
+            style = "Informative",
+            numChapters = 5,
+            description = ""
+        } = req.body;
 
-        if (!topic) {
-            return res.status(400).json({ message: "Please provide a topic" });
+        if (!topic || !topic.trim()) {
+            return res.status(400).json({
+                message: "Please provide a topic"
+            });
         }
 
-        const prompt = `You are an expert book outline generator. Create a comprehensive book outline based on the following requirements:
+        const chapters = Number(numChapters);
 
-Topic: "${topic}"
-${description ? `Description: ${description}` : ""}
-Writing Style: ${style}
-Number of Chapters: ${numChapters || 5}
+        if (!Number.isInteger(chapters) || chapters < 1 || chapters > 30) {
+            return res.status(400).json({
+                message: "Number of chapters must be between 1 and 30"
+            });
+        }
+
+        const prompt = `
+You are an expert book outline generator.
+
+Create a comprehensive book outline based on these requirements:
+
+Topic: "${topic.trim()}"
+Description: "${description}"
+Writing Style: "${style}"
+
+Number of Chapters: ${chapters}
 
 Requirements:
-1. Generate exactly ${numChapters || 5} chapters
-2. Each chapter title should be clear, engaging, and follow a logical progression
-3. Each chapter description should be 2-3 sentences explaining what the chapter covers
-4. Ensure chapters build upon each other coherently
-5. Match the "${style}" writing style in your titles and descriptions
+1. Generate exactly ${chapters} chapters.
+2. Each chapter must have a clear and engaging title.
+3. Each chapter description must contain 2-3 sentences.
+4. Chapters must follow a logical progression.
+5. Match the requested writing style.
 
-Output Format:
-Return ONLY a valid JSON array with no additional text, markdown, or formatting. Each object must have exactly two keys: "title" and "description".
+Return ONLY a valid JSON array.
 
-Example structure:
+Each object must contain exactly:
+- title
+- description
+
+Example:
 [
-  {
-    "title": "Chapter 1: Introduction to the Topic",
-    "description": "A comprehensive overview introducing the main concepts. Sets the foundation for understanding the subject matter."
-  },
-  {
-    "title": "Chapter 2: Core Principles",
-    "description": "Explores the fundamental principles and theories. Provides detailed examples and real-world applications."
-  }
+    {
+        "title": "Introduction",
+        "description": "An introduction to the topic."
+    }
 ]
+`;
 
-Generate the outline now:`;
-
+        const ai = getAIClient();
 
         const response = await ai.models.generateContent({
             model: "gemini-2.5-flash-lite",
@@ -53,91 +81,138 @@ Generate the outline now:`;
 
         const text = response.text;
 
-        //Find and extract the JSON array from the response text
+        if (!text) {
+            throw new Error("Empty response received from Gemini");
+        }
+
+        // Extract JSON array
         const startIndex = text.indexOf("[");
         const endIndex = text.lastIndexOf("]");
 
         if (startIndex === -1 || endIndex === -1) {
-            console.error("Could not find JSON array in AI response", text);
-            return res
-                .status(50)
-                .json({ message: "Failed to parse AI response, no JSON array found" });
+            throw new Error("Invalid JSON response from Gemini");
         }
 
-        const jsonString = text.substring(startIndex, endIndex + 1);
+        const jsonString = text.substring(
+            startIndex,
+            endIndex + 1
+        );
 
-        //Validate if the response is valid JSON
-        try {
-            const outline = JSON.parse(jsonString);
-            res.status(200).json({ outline });
-        }
-        catch (e) {
-            console.error("Failed to parse AI response", jsonString);
-            res.status(500).json({
-                message:
-                    "Failed to generate a valid outline. The AI response was not valid JSON.",
-            });
-        }
-    }
-    catch (error) {
-        console.error("Error generating outline:", error);
-        res
-            .status(500)
-            .json({ message: "Server error during AI outline generation" });
-    }
-}
+        const outline = JSON.parse(jsonString);
 
-//@desc Generate content for a chapter
-//@route POT /api/ai/generate-chapter-content
-//@access Private
-const generateChapterContent = async (req, res) => {
-    try {
-        const {chapterTitle,chapterDescription,style}=req.body;
-
-        if(!chapterTitle){
-            return res.status(400).json({message:"Please provide a chapter title"});
+        if (!Array.isArray(outline)) {
+            throw new Error("Gemini returned an invalid outline format");
         }
 
-        const prompt=`You are an expert/writer specializing in $(style) content. Write a complete chapter for a book with the following specifications:
-
-        Chapter Title: "{chapterTitle}"
-        $(chapterDescription? Chapter Description: ${chapterDescription}: ''}
-        Writing Style: $(style)
-        Target Length: Comprehensive and detailed (aim for 1500-2500 words)
-
-        Requirements:
-        1. Write in a ${style.toLowerCase()} tone throughout the chapter
-        2. Structure the content with clear sections and smooth transitions
-        3. Include relevant examples, explanations, or anecdotes as appropriate for the style
-        4. Ensure the content flows logically from introduction to conclusion
-        5. Make the content engaging and valuable to readers
-        ${chapterDescription ? '6. Cover all points mentioned in the chapter description': ''}
-
-        Format Guidelines:
-        - Start with a compelling opening paragraph
-        - Use clear paragraph breaks for readability
-        - Include subheadings if appropriate for the content length
-        - End with a strong conclusion or transition to the next chapter
-        - Write in plain text without markdown formatting
-        - Begin writing the chapter content now:`;
-
-        const response=await ai.models.generateContent({
-            model:"gemini-2.5-flash-lite",
-            contents:prompt,
+        return res.status(200).json({
+            outline
         });
 
-        res.status(200).json({content:response.text});
-    }
-    catch (error) {
-        console.error("Error generating chapter:", error);
-        res
-            .status(500)
-            .json({ message: "Server error during AI chapter generation" })
+    } catch (error) {
+        console.error("Error generating outline:", error);
+
+        return res.status(500).json({
+            message: "Failed to generate book outline"
+        });
     }
 };
+
+
+// @desc Generate content for a chapter
+// @route POST /api/ai/generate-chapter-content
+// @access Private
+const generateChapterContent = async (req, res) => {
+    try {
+        const {
+            chapterTitle,
+            chapterDescription = "",
+            style = "Informative"
+        } = req.body;
+
+        // Validate input
+        if (
+            !chapterTitle ||
+            typeof chapterTitle !== "string" ||
+            !chapterTitle.trim()
+        ) {
+            return res.status(400).json({
+                message: "Please provide a valid chapter title"
+            });
+        }
+
+        const writingStyle =
+            typeof style === "string" && style.trim()
+                ? style.trim()
+                : "Informative";
+
+        const prompt = `
+You are an expert writer specializing in ${writingStyle} content.
+
+Write a complete chapter for a book using these specifications:
+
+Chapter Title: "${chapterTitle.trim()}"
+
+${chapterDescription
+    ? `Chapter Description: ${chapterDescription}`
+    : ""
+}
+
+Writing Style: ${writingStyle}
+
+Target Length: 1500-2500 words.
+
+Requirements:
+1. Write in a ${writingStyle.toLowerCase()} tone throughout.
+2. Structure the content with clear sections and smooth transitions.
+3. Include relevant examples and explanations.
+4. Ensure logical flow from introduction to conclusion.
+5. Make the content engaging and valuable to readers.
+6. Cover all points mentioned in the chapter description.
+
+Formatting Guidelines:
+- Start with a compelling opening paragraph.
+- Use clear paragraph breaks.
+- Include appropriate subheadings.
+- End with a strong conclusion.
+- Return the chapter content as plain text.
+
+Begin writing the chapter now.
+`;
+
+        const ai = getAIClient();
+
+        const response = await ai.models.generateContent({
+            model: "gemini-2.5-flash-lite",
+            contents: prompt
+        });
+
+        const content = response.text;
+
+        if (!content || !content.trim()) {
+            throw new Error("Empty chapter content received from Gemini");
+        }
+
+        return res.status(200).json({
+            content: content.trim()
+        });
+
+    } catch (error) {
+        console.error("Error generating chapter:", error);
+
+        if (error.message.includes("GEMINI_API_KEY")) {
+            return res.status(503).json({
+                message: "AI service is not configured on the server"
+            });
+        }
+
+        return res.status(500).json({
+            message: "Failed to generate chapter content"
+        });
+    }
+};
+
 
 module.exports = {
     generateOutline,
-    generateChapterContent,
+    generateChapterContent
 };
-
