@@ -46,14 +46,15 @@ export const AuthProvider = ({ children }) => {
     };
 
     const logout = () => {
-        localStorage.removeItem('token');
-        localStorage.removeItem('refreshToken');
-        localStorage.removeItem('user');
+    // Clear authentication data
+    localStorage.removeItem("token");
+    localStorage.removeItem("refreshToken");
+    localStorage.removeItem("user");
 
-        setUser(null);
-        setIsAuthenticated(false);
-        window.location.href="/"
-    };
+    // Update React authentication state
+    setUser(null);
+    setIsAuthenticated(false);
+};
 
     const updateUser = (updatedUserData) => {
         const newUserData={...user,...updatedUserData};
